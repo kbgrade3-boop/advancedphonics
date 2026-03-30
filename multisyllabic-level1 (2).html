@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multisyllabic Word Level 1</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        html, body { min-height: 100%; margin: 0; padding: 0; }
+        body { font-family: 'Lexend', sans-serif; background-color: #f8fafc; overflow-y: auto; }
+        @keyframes tokenBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        .animate-token { animation: tokenBounce 0.4s ease-in-out; }
+        * { -webkit-tap-highlight-color: transparent; }
+        .routine-card { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); }
+        .mca-card { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); }
+        .passage-box { max-height: 420px; overflow-y: auto; scrollbar-width: thin; }
+        .passage-box::-webkit-scrollbar { width: 6px; }
+        .passage-box::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="text-slate-900">
+    <div id="root" class="min-h-screen w-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        const ChevronLeft = ({ size=24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6"/></svg>;
+        const ChevronRight = ({ size=24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>;
+        const Home = ({ size=24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+        const TimerIcon = ({ size=24 }) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+
+        // End-of-2nd-grade sight words (Fry words 101–200 range, appropriate for May/June)
+        const SIGHT_WORDS = [
+            'always','around','because','before','both','called','came','children',
+            'city','different','does','don\'t','each','earth','eyes','found',
+            'give','going','great','group','heard','high','home','horse',
+            'important','large','last','learn','left','might','miles','night',
+            'number','often','once','open','over','place','plant','point',
+            'school','second','seem','should','side','small','spell','still',
+            'story','study','their','these','though','thought','three','through',
+            'together','told','took','turned','until','usually','voice','walk',
+            'watch','while','without','world','would','write','year','young'
+        ];
+
+        // ── CURRICULUM DATA: 8 weeks × 5 days, fully unique each day ──────────────
+
+        const CURRICULUM_DATA = {
+            // ── WEEK 1: ai / ay patterns ─────────────────────────────────────────
+            1: {
+                1: {
+                    sounds: ['ai','ay','a_e','a'],
+                    multisyllabicRoutine: [
+                        {word:"painting", v:["ai"],        c:["paint","ing"]},
+                        {word:"railway",  v:["ai","ay"],   c:["rail","way"]},
+                        {word:"explain",  v:["ai"],        c:["ex","plain"]}
+                    ],
+                    passage: `Maya wanted to paint a picture of the rain. She laid out her paints on the table and explained her plan to her dad. She said she would make gray clouds and a big rainbow. Her dad said it was a great idea. Maya stayed at her desk all day working carefully. When she was done, she held up her painting with a huge smile. The rainbow colors were bright and clear. It was her best one yet!`,
+                    mca: {
+                        question: "What was the subject of Maya's painting?",
+                        options: ["A sunny day at the park","Rain clouds and a big rainbow","Her dad working at his desk"],
+                        correctIndex: 1
+                    }
+                },
+                2: {
+                    sounds: ['ai','ay','a_e','a'],
+                    multisyllabicRoutine: [
+                        {word:"raincoat",  v:["ai"],     c:["rain","coat"]},
+                        {word:"staying",   v:["ay"],     c:["stay","ing"]},
+                        {word:"complain",  v:["ai"],     c:["com","plain"]}
+                    ],
+                    passage: `Jake did not want to go outside on a rainy day. He started to complain that it was too wet and cold. But his mom handed him his raincoat and boots. She said the rain would not last long. Jake put them on and ran outside. He jumped in puddles and made big splashes all the way down the block. When he came inside, he was not complaining anymore. He said it was the best afternoon of the whole week.`,
+                    mca: {
+                        question: "Why did Jake stop complaining about the rain?",
+                        options: ["His mom told him to stop","The rain stopped before he went out","He had fun jumping in puddles"],
+                        correctIndex: 2
+                    }
+                },
+                3: {
+                    sounds: ['ai','ay','a_e','a'],
+                    multisyllabicRoutine: [
+                        {word:"birthday",  v:["ir","ay"],   c:["birth","day"]},
+                        {word:"display",   v:["ay"],        c:["dis","play"]},
+                        {word:"contain",   v:["ai"],        c:["con","tain"]}
+                    ],
+                    passage: `Lily's birthday was finally here! Her class made a colorful display on the wall spelling out her name in big letters. Her teacher set out cupcakes that contained rainbow sprinkles and a candle on each one. Lily felt special all day long. At the end of school, her friends gathered around and sang to her. She took a deep breath, made a secret wish, and blew out every candle at once. She hoped with all her heart that her wish would come true very soon.`,
+                    mca: {
+                        question: "What was on the cupcakes Lily's teacher set out?",
+                        options: ["Chocolate frosting and nuts","Rainbow sprinkles and a candle","Whipped cream and a cherry"],
+                        correctIndex: 1
+                    }
+                },
+                4: {
+                    sounds: ['ai','ay','a_e','a'],
+                    multisyllabicRoutine: [
+                        {word:"daydream",  v:["ay","ea"],  c:["day","dream"]},
+                        {word:"remain",    v:["ai"],       c:["re","main"]},
+                        {word:"railroad",  v:["ai","oa"],  c:["rail","road"]}
+                    ],
+                    passage: `Sam loved to daydream about trains. Each afternoon he would remain at his window and watch the railroad tracks near his home. A long freight train would roll by slowly, and he counted every car as it passed. He kept a notebook and wrote down his daily totals. One Saturday, his grandpa surprised him with a real train ticket. Sam stayed awake the whole ride and did not daydream once because the real thing was even better than he had ever imagined.`,
+                    mca: {
+                        question: "What did Sam do while watching trains from his window?",
+                        options: ["He drew pictures of each train","He counted every car and wrote it down","He called his grandpa on the phone"],
+                        correctIndex: 1
+                    }
+                },
+                5: {
+                    sounds: ['ai','ay','a_e','a'],
+                    multisyllabicRoutine: [
+                        {word:"crayon",    v:["ay"],        c:["cray","on"]},
+                        {word:"maintain",  v:["ai"],        c:["main","tain"]},
+                        {word:"parade",    v:["a_e"],       c:["pa","rade"]}
+                    ],
+                    passage: `At the school art fair, each student displayed their best drawing. Ben worked hard to maintain a neat and tidy table. He placed his drawing right in the center so everyone could see it. He had used every single crayon in the box to make a blazing sunset over the ocean. The judges walked slowly past each table, leaning in close. When they stopped at Ben's table, they smiled and whispered to each other. Ben won first place and could not wait to tell his family the big news.`,
+                    mca: {
+                        question: "What did Ben draw for the art fair?",
+                        options:["A rainbow over a mountain","A blazing sunset over the ocean","A parade going through a city"],
+                        correctIndex: 1
+                    }
+                }
+            },
+
+            // ── WEEK 2: ee / ea patterns ──────────────────────────────────────────
+            2: {
+                1: {
+                    sounds: ['ee','ea','ey','e'],
+                    multisyllabicRoutine: [
+                        {word:"keeping",  v:["ee"],      c:["keep","ing"]},
+                        {word:"reading",  v:["ea"],      c:["read","ing"]},
+                        {word:"weekend",  v:["ee"],      c:["week","end"]}
+                    ],
+                    passage: `Every weekend, Mia went to the library to find a new book. She loved keeping a list of every title she had read. The librarian helped her find stories about things she had never tried before. Right now Mia was reading a long chapter book about the deep sea. She had learned that some ocean creatures glow in total darkness. Mia kept reading until the library was about to close. She checked out three more books to keep at home until next week.`,
+                    mca: {
+                        question: "What interesting fact did Mia learn from her book?",
+                        options:["Some fish can breathe on land","Some ocean creatures glow in the dark","Deep sea plants grow without sunlight"],
+                        correctIndex: 1
+                    }
+                },
+                2: {
+                    sounds: ['ee','ea','ey','e'],
+                    multisyllabicRoutine: [
+                        {word:"leafy",    v:["ea","y"],  c:["leaf","y"]},
+                        {word:"feeling",  v:["ee"],      c:["feel","ing"]},
+                        {word:"teacher",  v:["ea"],      c:["teach","er"]}
+                    ],
+                    passage: `Mr. Green was the best teacher at Pine Street School. He had a tall, leafy plant on his desk that he watered every single morning. One day a student named Finn came in feeling sick to his stomach. Mr. Green let Finn rest quietly in the soft reading corner. He brought him a glass of cold water and an easy book about pond frogs. Finn began feeling better little by little. He looked over at the leafy green plant and smiled. It made the room feel calm and peaceful.`,
+                    mca: {
+                        question: "How did Mr. Green help Finn when he felt sick?",
+                        options:["He sent him to the nurse right away","He let him rest and brought him water and a book","He called his parents to come pick him up"],
+                        correctIndex: 1
+                    }
+                },
+                3: {
+                    sounds: ['ee','ea','ey','e'],
+                    multisyllabicRoutine: [
+                        {word:"sweetly",  v:["ee"],      c:["sweet","ly"]},
+                        {word:"beehive",  v:["ee"],      c:["bee","hive"]},
+                        {word:"between",  v:["ee"],      c:["be","tween"]}
+                    ],
+                    passage: `Rosa spotted a beehive tucked between two wide oak trees in the backyard. She stood very still and watched the bees sweetly buzzing in and out of the little opening. Her older brother came outside and explained that bees travel from flower to flower collecting nectar to make honey. Rosa had not known that before. She watched for a long time without making a single sound. When she went back inside, the whole family came out to look. Everyone agreed the bees were remarkable little workers.`,
+                    mca: {
+                        question: "What did Rosa's brother explain about bees?",
+                        options:["Bees only come out when the weather is warm","Bees collect nectar from flowers to make honey","Bees build their hives in hollow trees"],
+                        correctIndex: 1
+                    }
+                },
+                4: {
+                    sounds: ['ee','ea','ey','e'],
+                    multisyllabicRoutine: [
+                        {word:"deeply",   v:["ee"],      c:["deep","ly"]},
+                        {word:"seabird",  v:["ea"],      c:["sea","bird"]},
+                        {word:"freedom",  v:["ee"],      c:["free","dom"]}
+                    ],
+                    passage: `Cal watched a seabird soar high over the water below the steep cliffs. Its wide wings barely moved as it rode the warm air with complete freedom. Cal had been studying seabirds in class. He knew that many of them could fold their wings and dive below the surface to catch fish. He reached into his bag for his camera and took several pictures. At home that evening, he drew the bird in his nature sketchbook with careful detail. He wanted to remember this moment for a long time.`,
+                    mca: {
+                        question: "What did Cal know about seabirds from his class?",
+                        options:["They build floating nests on the open water","They can dive below the surface to catch fish","They use their feet to swim like ducks"],
+                        correctIndex: 1
+                    }
+                },
+                5: {
+                    sounds: ['ee','ea','ey','e'],
+                    multisyllabicRoutine: [
+                        {word:"peaceful", v:["ea"],      c:["peace","ful"]},
+                        {word:"needle",   v:["ee"],      c:["nee","dle"]},
+                        {word:"baseball", v:["a_e","all"], c:["base","ball"]}
+                    ],
+                    passage: `Grandma sat in her favorite chair with a needle and thread, mending a baseball cap for her grandson Tomás. The brim had come loose and was starting to peel away. Tomás sat beside her on a footstool and watched her work. She pushed the needle in and out with speed and skill. The room was quiet and peaceful. When she snipped the last thread, she handed him the cap. He put it on his head and the brim held perfectly. He hugged her and said it looked as good as new.`,
+                    mca: {
+                        question: "What did Grandma fix for Tomás?",
+                        options:["A baseball glove that was coming apart","A baseball cap with a loose brim","A jersey with a missing button"],
+                        correctIndex: 1
+                    }
+                }
+            },
+
+            // ── WEEK 3: oa / ow / oe patterns ─────────────────────────────────────
+            3: {
+                1: {
+                    sounds: ['oa','ow','oe','o'],
+                    multisyllabicRoutine: [
+                        {word:"floating",  v:["oa"],      c:["float","ing"]},
+                        {word:"toaster",   v:["oa"],      c:["toast","er"]},
+                        {word:"overcoat",  v:["o","oa"],  c:["over","coat"]}
+                    ],
+                    passage: `One cool morning, Hana pulled on her yellow overcoat before heading out the door. She was going to the pond to watch the fallen leaves floating across the water. On her way out, she smelled fresh toast from the toaster on the counter. Her mom wrapped a warm piece in a napkin for her to eat on the walk. At the pond, Hana stood very still and watched the golden leaves drift slowly from one side to the other. She felt completely happy and warm inside.`,
+                    mca: {
+                        question: "What did Hana go to the pond to watch?",
+                        options:["Ducks swimming in a line","Fallen leaves floating across the water","A family of turtles on a log"],
+                        correctIndex: 1
+                    }
+                },
+                2: {
+                    sounds: ['oa','ow','oe','o'],
+                    multisyllabicRoutine: [
+                        {word:"snowing",  v:["ow"],       c:["snow","ing"]},
+                        {word:"rainbow",  v:["ai","ow"],  c:["rain","bow"]},
+                        {word:"below",    v:["ow"],       c:["be","low"]}
+                    ],
+                    passage: `From the big window below the hillside, Eli could see snow falling softly on the rooftops and trees. The flakes drifted down without making a sound. After the snow stopped, bright sunshine broke through the clouds. Then, stretching across the sky above the houses below, a wide rainbow appeared. Eli had never seen a rainbow in winter before. He grabbed his coat and ran outside to stand beneath it. He counted seven colors arching from one end of the street to the other. What a wonderful surprise!`,
+                    mca: {
+                        question: "What surprised Eli most about the rainbow?",
+                        options:["It had more colors than he had ever seen","It appeared in winter right after the snow","It stretched all the way to the next town"],
+                        correctIndex: 1
+                    }
+                },
+                3: {
+                    sounds: ['oa','ow','oe','o'],
+                    multisyllabicRoutine: [
+                        {word:"rowboat",  v:["ow","oa"],  c:["row","boat"]},
+                        {word:"slowly",   v:["ow"],       c:["slow","ly"]},
+                        {word:"roadway",  v:["oa","ay"],  c:["road","way"]}
+                    ],
+                    passage: `The old wooden rowboat was tied to a dock near the roadway that ran alongside the lake. Grandpa showed Nate how to hold the oars and pull slowly through the calm water. They glided past lily pads and tall reeds swaying in the breeze. A fat turtle climbed up on a floating log to warm itself in the sun. Grandpa said that rowing well takes a lot of practice. By the end of the afternoon, Nate could row in a perfectly straight line. He asked if they could come back every single weekend.`,
+                    mca: {
+                        question: "What skill did Nate learn on the lake?",
+                        options:["How to fish with a long pole","How to row a boat in a straight line","How to steer the boat around the lily pads"],
+                        correctIndex: 1
+                    }
+                },
+                4: {
+                    sounds: ['oa','ow','oe','o'],
+                    multisyllabicRoutine: [
+                        {word:"elbow",      v:["ow"],       c:["el","bow"]},
+                        {word:"pillowcase", v:["ow","a_e"], c:["pil","low","case"]},
+                        {word:"yellow",     v:["ow"],       c:["yel","low"]}
+                    ],
+                    passage: `Jada helped her mom change the sheets on her bed. She picked out a pillowcase covered in tiny yellow stars. While tucking in the corner of the fitted sheet, she bumped her elbow on the metal bedframe. It stung for a moment but she kept going. When the bed was finished, it looked bright and tidy. Her mom said she was a very helpful young lady. Jada climbed up and lay back on the soft pillow, staring up at the yellow stars. She smiled and felt very proud of herself.`,
+                    mca: {
+                        question: "What did Jada's new pillowcase look like?",
+                        options:["Blue with white polka dots","Covered in tiny yellow stars","Pink with green stripes"],
+                        correctIndex: 1
+                    }
+                },
+                5: {
+                    sounds: ['oa','ow','oe','o'],
+                    multisyllabicRoutine: [
+                        {word:"outgrow",  v:["ow"],       c:["out","grow"]},
+                        {word:"follow",   v:["ow"],       c:["fol","low"]},
+                        {word:"meadow",   v:["ow"],       c:["mead","ow"]}
+                    ],
+                    passage: `Every spring, the baby rabbits in the meadow begin to outgrow their small nest beneath the old fence post. They follow their mother carefully through the tall grass, stopping to nibble clover along the way. Omar and his little sister watched from the fence without making a sound. They counted five babies hopping close behind the mother. Whenever the babies heard a noise, they froze completely still, then followed again when all was quiet. When the rabbits finally disappeared into the tall grass, Omar and his sister quietly clapped for the little family.`,
+                    mca: {
+                        question: "What did the baby rabbits do when they heard a noise?",
+                        options:["They ran quickly back into the nest","They froze completely still, then followed again","They hid underneath the mother rabbit"],
+                        correctIndex: 1
+                    }
+                }
+            },
+
+            // ── WEEK 4: igh / ie / y patterns ─────────────────────────────────────
+            4: {
+                1: {
+                    sounds: ['igh','ie','y','i'],
+                    multisyllabicRoutine: [
+                        {word:"brightest",  v:["igh"],   c:["bright","est"]},
+                        {word:"replied",    v:["ie"],    c:["re","plied"]},
+                        {word:"lightly",    v:["igh"],   c:["light","ly"]}
+                    ],
+                    passage: `At summer camp, the children lay on blankets to search for the brightest star in the sky. Zoe pointed to one shining very bright and asked if it was the North Star. Her counselor smiled and replied that it was indeed. Fireflies blinked lightly in the tall grass all around them. Zoe stared up and counted stars until she lost track. She had never seen so many at once. The sky was deep black and perfectly clear out here, far from the city lights. She promised herself she would come back every summer.`,
+                    mca: {
+                        question: "What did Zoe's counselor reply when she pointed at a star?",
+                        options:["It was actually a planet, not a star","It was indeed the North Star","It was the brightest star in a nearby constellation"],
+                        correctIndex: 1
+                    }
+                },
+                2: {
+                    sounds: ['igh','ie','y','i'],
+                    multisyllabicRoutine: [
+                        {word:"frighten",  v:["igh"],   c:["fright","en"]},
+                        {word:"tonight",   v:["igh"],   c:["to","night"]},
+                        {word:"skyline",   v:["y","i_e"],c:["sky","line"]}
+                    ],
+                    passage: `From the rooftop terrace, Theo could see the whole city skyline glowing tonight. Tall buildings sparkled with lit windows, and the streets below hummed with traffic. Suddenly, a deep boom of thunder rolled across the sky. Theo jumped and grabbed the railing. He did not want to admit it, but loud thunder always startled and frightened him a little. His dad put a warm hand on his shoulder and said the storm was still far away. Dark clouds crept in slowly over the skyline. Together they watched for a few more minutes, then went inside before the first drops of rain fell.`,
+                    mca: {
+                        question: "What made Theo grab the railing on the rooftop?",
+                        options:["A car alarm went off on the street below","A sudden boom of thunder startled him","The lights in the city flickered off for a moment"],
+                        correctIndex: 1
+                    }
+                },
+                3: {
+                    sounds: ['igh','ie','y','i'],
+                    multisyllabicRoutine: [
+                        {word:"firefly",   v:["i_e","y"], c:["fire","fly"]},
+                        {word:"multiply",  v:["y"],       c:["mul","ti","ply"]},
+                        {word:"tightrope", v:["igh","o_e"],c:["tight","rope"]}
+                    ],
+                    passage: `At the summer fair, a performer balanced on a tightrope high above the crowd below. She moved one careful foot at a time, arms stretched wide for balance. When she reached the very middle, she paused and took a deep bow. The crowd erupted in cheers. Later that evening, Cora spotted fireflies blinking in the field near the parking lot. She tried to multiply in her head how many might be out there, but she gave up after counting fifty. There were simply too many to count. It was a magical ending to a perfect day.`,
+                    mca: {
+                        question: "What did the performer on the tightrope do in the middle?",
+                        options:["She juggled three colorful balls","She paused and took a deep bow","She jumped to a platform on the other side"],
+                        correctIndex: 1
+                    }
+                },
+                4: {
+                    sounds: ['igh','ie','y','i'],
+                    multisyllabicRoutine: [
+                        {word:"midnight",  v:["igh"],    c:["mid","night"]},
+                        {word:"trying",    v:["y"],      c:["try","ing"]},
+                        {word:"sunlight",  v:["igh"],    c:["sun","light"]}
+                    ],
+                    passage: `A strong storm blew through town right after midnight. When Ivan woke up, bright sunlight was pouring through his curtains. He went outside to check on the yard. Several large branches had snapped off the oak tree and lay across the driveway. Ivan started trying to drag the heaviest ones to the curb by himself. His neighbor across the street saw him and jogged over to help. Together they cleared everything in less than an hour. Ivan's mom brought them both cold lemonade. Ivan felt proud of the hard work they had done side by side that morning.`,
+                    mca: {
+                        question: "Who helped Ivan clean up the branches after the storm?",
+                        options:["His dad and his older brother came outside","His neighbor saw him and came to help","A work crew arrived from the town"],
+                        correctIndex: 1
+                    }
+                },
+                5: {
+                    sounds: ['igh','ie','y','i'],
+                    multisyllabicRoutine: [
+                        {word:"lightning", v:["igh"],    c:["light","ning"]},
+                        {word:"butterfly", v:["y"],      c:["but","ter","fly"]},
+                        {word:"highlight", v:["igh"],    c:["high","light"]}
+                    ],
+                    passage: `The nature hike was the highlight of the entire week at science camp. Ana was crouching near a wildflower patch when an orange butterfly landed right beside her boot. She held perfectly still and watched its wings open and close slowly. Then far away over the ridge, a flash of lightning lit up the sky. The camp leader called everyone back to the covered shelter right away. Ana watched the storm from the dry porch. She wrote about the butterfly and the distant lightning in her nature journal before dinner. It had been an unforgettable afternoon.`,
+                    mca: {
+                        question: "Why did the camp leader call everyone back to the shelter?",
+                        options:["The rain began falling very hard on the trail","Lightning appeared in the sky over the ridge","It was time for the afternoon snack"],
+                        correctIndex: 1
+                    }
+                }
+            },
+
+            // ── WEEK 5: oi / oy patterns ──────────────────────────────────────────
+            5: {
+                1: {
+                    sounds: ['oi','oy','au','aw'],
+                    multisyllabicRoutine: [
+                        {word:"pointing",  v:["oi"],    c:["point","ing"]},
+                        {word:"employ",    v:["oy"],    c:["em","ploy"]},
+                        {word:"enjoyment", v:["oy"],    c:["en","joy","ment"]}
+                    ],
+                    passage: `The parks department decided to employ a new helper named Roy to care for the town garden. Roy worked every single day with great enjoyment. He watered the flowers, pulled weeds, and swept the paths. He greeted everyone who passed with a friendly wave. One afternoon, a young girl came running and pointing at a robin's nest tucked inside a low shrub. Roy knelt down and carefully showed her the three blue eggs inside without touching anything. He loved sharing small wonders like that with visitors. The garden felt like his happy place.`,
+                    mca: {
+                        question: "What did Roy show the young girl in the garden?",
+                        options:["A rare flower that had just started to bloom","A robin's nest with three blue eggs inside","A butterfly that had landed on a leaf"],
+                        correctIndex: 1
+                    }
+                },
+                2: {
+                    sounds: ['oi','oy','au','aw'],
+                    multisyllabicRoutine: [
+                        {word:"rejoice",  v:["oi"],    c:["re","joice"]},
+                        {word:"poison",   v:["oi"],    c:["poi","son"]},
+                        {word:"loyal",    v:["oy"],    c:["loy","al"]}
+                    ],
+                    passage: `Mira's dog Scout was the most loyal pet she had ever known. He followed her everywhere and always waited outside the bathroom door. One summer afternoon, Scout began sniffing at a low vine growing near the back fence. Mira's mom called out to warn her — it might be poison ivy. Mira pulled Scout back gently but quickly. They checked the whole yard together and her dad carefully removed the plant with gloves. Mira and Scout could finally rejoice and run through the yard without any worries. She gave Scout an extra treat that evening to celebrate.`,
+                    mca: {
+                        question: "Why did Mira's family remove the plant from the yard?",
+                        options:["It was blocking the sunlight from the garden","It might have been poison ivy and was not safe","It was growing too close to the fence"],
+                        correctIndex: 1
+                    }
+                },
+                3: {
+                    sounds: ['oi','oy','au','aw'],
+                    multisyllabicRoutine: [
+                        {word:"broiling",  v:["oi"],   c:["broil","ing"]},
+                        {word:"annoy",     v:["oy"],   c:["an","noy"]},
+                        {word:"destroy",   v:["oy"],   c:["de","stroy"]}
+                    ],
+                    passage: `It was a broiling hot day and the children were stuck inside. Leo's little sister kept coming over to annoy him by knocking down his block tower. The third time it tumbled, Leo felt himself getting very frustrated. But then he had an idea. Instead of getting angry, he asked her to help him build the next one. They worked together and made the tallest tower either of them had ever seen. This time she did not destroy it. She was far too proud of what they had created together. Leo learned that including her made the afternoon much better.`,
+                    mca: {
+                        question: "How did Leo solve the problem with his sister?",
+                        options:["He moved his blocks to a different room","He let her help build the tower together","He asked his mom to take her outside"],
+                        correctIndex: 1
+                    }
+                },
+                4: {
+                    sounds: ['oi','oy','au','aw'],
+                    multisyllabicRoutine: [
+                        {word:"coiling",   v:["oi"],   c:["coil","ing"]},
+                        {word:"joyful",    v:["oy"],   c:["joy","ful"]},
+                        {word:"moisture",  v:["oi"],   c:["mois","ture"]}
+                    ],
+                    passage: `At the nature center, students gathered around a glass tank to watch a corn snake. It was coiling slowly around a thick branch, its scales gleaming under the warm lamp. The guide explained that snakes need moisture and warmth to stay healthy. Some students stepped back nervously, but others pressed their faces close to the glass. Bea was joyful when the guide let her gently touch the outside of the tank. She decided right then that she wanted to study reptiles when she grew up. She checked out two snake books from the school library the very next morning.`,
+                    mca: {
+                        question: "What did Bea decide after visiting the nature center?",
+                        options:["She wanted to get a pet corn snake","She wanted to study reptiles when she grew up","She wanted to become a nature center guide"],
+                        correctIndex: 1
+                    }
+                },
+                5: {
+                    sounds: ['oi','oy','au','aw'],
+                    multisyllabicRoutine: [
+                        {word:"disappointed", v:["oi"],       c:["dis","ap","point","ed"]},
+                        {word:"royal",        v:["oy"],       c:["roy","al"]},
+                        {word:"voicemail",    v:["oi","ai"],  c:["voice","mail"]}
+                    ],
+                    passage: `Dani was disappointed when she called her grandma and reached her voicemail. She left a long message about the school play. Dani had played a royal princess and worn a shining gold crown on her head. She had remembered every single one of her lines without one mistake. That evening, grandma called right back. She said the voicemail made her whole day brighter. She was sorry she could not be there in person. Dani felt much better instantly. She told her grandma every single detail of the show from the very first scene to the very last bow.`,
+                    mca: {
+                        question: "What role did Dani play in the school play?",
+                        options:["A royal princess with a gold crown","A wise queen who saved the kingdom","A young girl who discovered a hidden treasure"],
+                        correctIndex: 0
+                    }
+                }
+            },
+
+            // ── WEEK 6: ou / ow (as in cow) patterns ──────────────────────────────
+            6: {
+                1: {
+                    sounds: ['ou','ow','oo','ew'],
+                    multisyllabicRoutine: [
+                        {word:"shouted",  v:["ou"],    c:["shout","ed"]},
+                        {word:"outside",  v:["ou","i_e"],c:["out","side"]},
+                        {word:"around",   v:["ou"],    c:["a","round"]}
+                    ],
+                    passage: `The soccer game was finally starting outside on the big field. Players jogged around the grass warming up their legs and passing the ball back and forth. When the referee blew the whistle, everyone took their positions. Midway through the second half, Nico received a long pass and kicked the ball from far away. The crowd shouted and leaped to their feet all at once. The ball had sailed perfectly into the corner of the net. His teammates ran toward him from all around the field. Nico looked into the stands, found his parents, and waved with both hands.`,
+                    mca: {
+                        question: "Why did the crowd shout and leap to their feet?",
+                        options:["A player slipped and fell near the goal","Nico kicked the ball perfectly into the net","The referee called a penalty on the other team"],
+                        correctIndex: 1
+                    }
+                },
+                2: {
+                    sounds: ['ou','ow','oo','ew'],
+                    multisyllabicRoutine: [
+                        {word:"crowded",  v:["ow"],    c:["crowd","ed"]},
+                        {word:"downtown", v:["ow"],    c:["down","town"]},
+                        {word:"powerful", v:["ow"],    c:["pow","er","ful"]}
+                    ],
+                    passage: `Downtown was crowded and lively on the day of the annual parade. Colorful floats and marching bands moved slowly down the wide street. The music was powerful enough to feel in your chest. Tess and her dad squeezed to a spot near the front row where she could see everything clearly. A group of drummers made the sidewalk shake with every beat. Tess clapped and stomped along with the crowd. Her very favorite float had a giant paper dragon coiled on top, breathing paper fire. She snapped a photo to share with her class first thing Monday morning.`,
+                    mca: {
+                        question: "What was on Tess's favorite parade float?",
+                        options:["A giant paper dragon breathing paper fire","A large marching band in bright uniforms","A tall golden throne surrounded by flowers"],
+                        correctIndex: 0
+                    }
+                },
+                3: {
+                    sounds: ['ou','ow','oo','ew'],
+                    multisyllabicRoutine: [
+                        {word:"mountain",   v:["ou"],   c:["moun","tain"]},
+                        {word:"household",  v:["ou"],   c:["house","hold"]},
+                        {word:"cloudy",     v:["ou"],   c:["cloud","y"]}
+                    ],
+                    passage: `Everyone in Piper's household woke up early on Saturday for a hike up the mountain trail. The sky was cloudy and cool, which felt perfect for walking. Pine trees and mossy stones lined the narrow path. Halfway up, the family stopped to rest and eat granola bars. From that ledge, they could look out over the whole valley below. Piper's little brother said it looked exactly like a painting he had seen at the museum. When they finally reached the top, the clouds parted and bright sunshine poured down on all of them like a reward.`,
+                    mca: {
+                        question: "What happened when the family reached the top of the mountain?",
+                        options:["They found a shelter where they ate lunch","The clouds parted and sunshine poured down","A strong wind blew their hats off their heads"],
+                        correctIndex: 1
+                    }
+                },
+                4: {
+                    sounds: ['ou','ow','oo','ew'],
+                    multisyllabicRoutine: [
+                        {word:"loudly",   v:["ou"],    c:["loud","ly"]},
+                        {word:"surround", v:["ou"],    c:["sur","round"]},
+                        {word:"however",  v:["ow"],    c:["how","ev","er"]}
+                    ],
+                    passage: `Tall oak trees surround the old red schoolhouse on three sides. In autumn, the leaves turn bright orange and red. However, once the leaves fall to the ground, the schoolyard looks empty and bare. Ms. Park's class decided to plant flowering shrubs along the fence to bring beauty back to the yard. Each student dug a small hole, placed a shrub carefully inside, and pressed the soil down firmly. When the last one was in the ground, the whole class cheered loudly. Ms. Park promised the plants would bloom bright pink every spring. The students could hardly wait.`,
+                    mca: {
+                        question: "Why did Ms. Park's class plant shrubs along the fence?",
+                        options:["To block the wind from the schoolyard","To bring beauty back after the leaves fell","To study how plants grow over the year"],
+                        correctIndex: 1
+                    }
+                },
+                5: {
+                    sounds: ['ou','ow','oo','ew'],
+                    multisyllabicRoutine: [
+                        {word:"playground", v:["ay","ou"], c:["play","ground"]},
+                        {word:"announce",   v:["ou"],      c:["an","nounce"]},
+                        {word:"flower",     v:["ow"],      c:["flow","er"]}
+                    ],
+                    passage: `During recess, the principal walked out to the playground to announce an exciting surprise. A local garden club was going to plant a large flower garden along the front fence of the school. Any student who wanted to help water and weed it could sign up on a list. Marcus raised his hand immediately. He had always loved growing things in his backyard. Every morning from then on, he came early to check on the garden before class. His favorite was a tall sunflower in the far corner. He named it Ray. He hoped it would bloom before the last day of school.`,
+                    mca: {
+                        question: "What was the principal's exciting announcement at recess?",
+                        options:["School would end an hour early that week","A garden club would plant a flower garden at the school","A new piece of playground equipment was on the way"],
+                        correctIndex: 1
+                    }
+                }
+            },
+
+            // ── WEEK 7: r-controlled vowels (ar / or / er / ir / ur) ──────────────
+            7: {
+                1: {
+                    sounds: ['ar','or','er','ir'],
+                    multisyllabicRoutine: [
+                        {word:"farming",  v:["ar"],    c:["farm","ing"]},
+                        {word:"garden",   v:["ar"],    c:["gar","den"]},
+                        {word:"market",   v:["ar"],    c:["mar","ket"]}
+                    ],
+                    passage: `Every Saturday, families who do farming outside of town bring fresh food to the outdoor market near the park. Vera goes with her mom each week to pick out vegetables. They look for firm, bright tomatoes and snap green beans that have no brown spots. One farmer has a garden that grows more than thirty kinds of fresh herbs. Vera leaned over the jars and smelled each one carefully. She chose a small jar labeled sweet basil. At home that evening, her mom stirred it into a tomato pasta sauce. The whole family agreed it was the best sauce they had ever tasted.`,
+                    mca: {
+                        question: "What did Vera choose from the farmer who sold herbs?",
+                        options:["A bunch of fresh lavender tied with string","A small jar of sweet basil","A large bag of dried garden flowers"],
+                        correctIndex: 1
+                    }
+                },
+                2: {
+                    sounds: ['ar','or','er','ir'],
+                    multisyllabicRoutine: [
+                        {word:"morning",  v:["or"],    c:["morn","ing"]},
+                        {word:"corner",   v:["or"],    c:["cor","ner"]},
+                        {word:"shorter",  v:["or"],    c:["short","er"]}
+                    ],
+                    passage: `Every morning, Finn walked to school past the warm bakery on the corner of Elm Street. He always slowed down just to breathe in the smell of fresh bread floating out the door. In winter, the days grew shorter and the sky was still dark when he left home. He clipped a small flashlight to his backpack strap so drivers could see him. One cold morning, the baker looked up from behind the counter and gave him a slow wave. Finn waved back and kept walking. The very next morning, a blueberry muffin sat on the step with a tiny note that read: "Have a great day!"`,
+                    mca: {
+                        question: "What did Finn find on the bakery step the next morning?",
+                        options:["A warm loaf of bread with his name on it","A blueberry muffin with a kind note","A coupon for a free hot chocolate"],
+                        correctIndex: 1
+                    }
+                },
+                3: {
+                    sounds: ['ar','or','er','ir'],
+                    multisyllabicRoutine: [
+                        {word:"birthday",  v:["ir","ay"], c:["birth","day"]},
+                        {word:"purple",    v:["ur"],      c:["pur","ple"]},
+                        {word:"turtle",    v:["ur"],      c:["tur","tle"]}
+                    ],
+                    passage: `For her birthday, Sage received a small pet turtle she named Percy. Percy had an unusual purple marking on the top of his shell that looked like a tiny four-pointed star. Sage set up a glass tank with smooth rocks, shallow water, and fresh greens. She read that turtles need warm light to stay healthy. She positioned a small lamp over one corner of the tank. Percy quickly learned to bask under it every morning. Each day Sage checked on him first thing after waking up. He had already become the most important part of her daily routine.`,
+                    mca: {
+                        question: "What was unusual about Percy the turtle?",
+                        options:["He was much larger than most pet turtles","He had a purple marking shaped like a star on his shell","He would come when Sage called his name"],
+                        correctIndex: 1
+                    }
+                },
+                4: {
+                    sounds: ['ar','or','er','ir'],
+                    multisyllabicRoutine: [
+                        {word:"perfect",  v:["er"],    c:["per","fect"]},
+                        {word:"surface",  v:["ur"],    c:["sur","face"]},
+                        {word:"circle",   v:["ir"],    c:["cir","cle"]}
+                    ],
+                    passage: `In art class, Lena was trying hard to draw a perfect circle freehand, but her lines kept coming out wobbly on one side. Her teacher came over and suggested tracing something round to get the shape right first. Lena found a jar lid and pressed it flat against the smooth white surface of her paper. She traced carefully around it with a sharp pencil. Then she filled the inside with tiny repeating patterns. At the end of class, her teacher held it up for everyone to see. Lena felt her face go warm with pride. She decided to make an entire page of circles for the art show.`,
+                    mca: {
+                        question: "What did Lena's teacher suggest to help her draw a perfect circle?",
+                        options:["Practice drawing it over and over freehand","Trace something round like a jar lid","Use a ruler and a pencil to measure the shape"],
+                        correctIndex: 1
+                    }
+                },
+                5: {
+                    sounds: ['ar','or','er','ir'],
+                    multisyllabicRoutine: [
+                        {word:"further",  v:["ur"],    c:["fur","ther"]},
+                        {word:"service",  v:["er"],    c:["ser","vice"]},
+                        {word:"Thursday", v:["ur"],    c:["Thurs","day"]}
+                    ],
+                    passage: `Every Thursday, Oak School students go out for a community service project. This week one group walked further down the trail than usual to pick up litter from the forest path. They filled six large garbage bags in just under an hour. An older man walking his dog stopped when he saw them working. He said he walked that trail every single day and thanked them from the bottom of his heart. The students felt a warm glow from doing something so useful for others. Their teacher said their service truly made a difference. The whole group voted to return the very next Thursday.`,
+                    mca: {
+                        question: "Why did the man with the dog stop to thank the students?",
+                        options:["He recognized their teacher from a local news story","He walked the trail daily and was glad it was clean","The students had helped him carry something heavy"],
+                        correctIndex: 1
+                    }
+                }
+            },
+
+            // ── WEEK 8: all / alk / alt / wa patterns ─────────────────────────────
+            8: {
+                1: {
+                    sounds: ['all','alk','alt','wa'],
+                    multisyllabicRoutine: [
+                        {word:"walking",  v:["alk"],   c:["walk","ing"]},
+                        {word:"talking",  v:["alk"],   c:["talk","ing"]},
+                        {word:"ballpark", v:["all"],   c:["ball","park"]}
+                    ],
+                    passage: `Dad and Kenji spent Saturday afternoon walking downtown to the old ballpark. They were talking the whole way about their favorite players and best games they remembered. The ballpark had stood in that spot for more than fifty years. The wooden seats were painted forest green and the grass on the field was very bright. Vendors in striped aprons sold hot dogs and cold drinks all through the stands. Kenji's team won by two runs in the final inning. Dad lifted Kenji up on his shoulders. Kenji threw his arms wide and shouted. It was the best afternoon of his entire summer.`,
+                    mca: {
+                        question: "How did Kenji's team do in the game?",
+                        options:["They lost by two runs in the final inning","They tied the game and went into extra innings","They won by two runs in the final inning"],
+                        correctIndex: 2
+                    }
+                },
+                2: {
+                    sounds: ['all','alk','alt','wa'],
+                    multisyllabicRoutine: [
+                        {word:"salty",   v:["alt"],   c:["salt","y"]},
+                        {word:"wallet",  v:["all"],   c:["wal","let"]},
+                        {word:"calling", v:["all"],   c:["call","ing"]}
+                    ],
+                    passage: `Grandpa always carried an old brown leather wallet in his front pocket. Inside was a worn photo of his fishing boat and a hand-written note from grandma. One summer afternoon, he took his granddaughter Lori to the beach. The air was salty and cool, and the wind blew her hair across her face. Grandpa walked along the shoreline, calling out to her whenever she drifted too far ahead. They collected shells and smooth round stones to bring home in a bucket. On the walk back to the car, he bought them each a scoop of vanilla ice cream. The salty breeze made it taste even better.`,
+                    mca: {
+                        question: "What did Grandpa keep inside his old wallet?",
+                        options:["A photo of his fishing boat and a note from grandma","A library card and a lucky coin he had found","A photo of Lori from when she was a baby"],
+                        correctIndex: 0
+                    }
+                },
+                3: {
+                    sounds: ['all','alk','alt','wa'],
+                    multisyllabicRoutine: [
+                        {word:"saltwater", v:["alt","a"],  c:["salt","wa","ter"]},
+                        {word:"sidewalk",  v:["i_e","alk"],c:["side","walk"]},
+                        {word:"almost",    v:["all"],      c:["al","most"]}
+                    ],
+                    passage: `Mira had almost finished her science project about saltwater fish. She had drawn each fish in careful detail and labeled all the important body parts. Her absolute favorite was the bright orange clownfish. To find good information, she had walked the full length of the sidewalk to the library twice that week. She returned each time with a stack of books. Her poster board was covered in neat labels and vivid color. Her teacher read it slowly from top to bottom and said it was one of the most detailed student projects she had ever received. Mira could hardly sit still she was so proud.`,
+                    mca: {
+                        question: "What did Mira's teacher say about her project?",
+                        options:["She should add more drawings to fill it out","It was one of the most detailed projects she had ever received","It needed a few corrections before the science fair"],
+                        correctIndex: 1
+                    }
+                },
+                4: {
+                    sounds: ['all','alk','alt','wa'],
+                    multisyllabicRoutine: [
+                        {word:"always",  v:["all"],   c:["al","ways"]},
+                        {word:"smaller", v:["all"],   c:["small","er"]},
+                        {word:"hallway", v:["all","ay"],c:["hall","way"]}
+                    ],
+                    passage: `The smallest classroom at Riverside School sat at the very end of a long hallway near the gym. It was always quiet and warm in there, even on the coldest days. Mr. Bell used it for small reading groups every afternoon. He believed that smaller groups helped students feel safe enough to ask questions freely. Each day, five or six students came in and sat together in a circle on the rug. Mr. Bell read a short passage aloud, then they talked about what it meant. Ellie always left the session feeling like she had understood something new. It was her favorite part of the whole school day.`,
+                    mca: {
+                        question: "Why did Mr. Bell use the small classroom for reading groups?",
+                        options:["It was the only room close to the school library","Smaller groups helped students feel safe to ask questions","The regular classroom was always too cold in the afternoon"],
+                        correctIndex: 1
+                    }
+                },
+                5: {
+                    sounds: ['all','alk','alt','wa'],
+                    multisyllabicRoutine: [
+                        {word:"waterfall",  v:["a","all"],  c:["wa","ter","fall"]},
+                        {word:"recall",     v:["all"],      c:["re","call"]},
+                        {word:"install",    v:["all"],      c:["in","stall"]}
+                    ],
+                    passage: `During the class nature walk, everyone stopped at a small waterfall hidden deep in the forest. The sound of rushing water filled the air. Students took photographs on tablets so they could recall the moment later. The guide explained that water slowly carves through rock over thousands and thousands of years. She pointed out tiny fossils pressed into the stone wall right next to the falls. Back at school, the class worked together to install a large display board in the main hallway, filling it with their photos and written captions. Visitors always paused to read every single one. The board stayed up for the rest of the school year.`,
+                    mca: {
+                        question: "What did the guide explain at the waterfall?",
+                        options:["How rainwater collects in underground pools","How water carves through rock over thousands of years","How to find fossils along the banks of a river"],
+                        correctIndex: 1
+                    }
+                }
+            }
+        };
+
+        // ── WEEK LABELS (phonics focus for menu display) ──────────────────────────
+        const WEEK_FOCUS = {
+            1: "ai / ay", 2: "ee / ea", 3: "oa / ow",  4: "igh / ie",
+            5: "oi / oy", 6: "ou / ow", 7: "r-controlled", 8: "all / alk / alt"
+        };
+
+        // ── COMPONENTS ────────────────────────────────────────────────────────────
+
+        const SlideWrapper = ({ children, title, subtitle }) => (
+            <div className="flex flex-col items-center justify-start min-h-[600px] w-full bg-white p-6 md:p-10 rounded-[3rem] shadow-2xl max-w-6xl mx-auto border border-slate-200 relative mb-12 overflow-visible">
+                <div className="mb-8 text-center shrink-0">
+                    <h2 className="text-3xl md:text-5xl font-black text-slate-800 tracking-tight uppercase">{title}</h2>
+                    {subtitle && <p className="text-slate-500 mt-2 text-lg md:text-xl font-medium tracking-tight italic">{subtitle}</p>}
+                </div>
+                <div className="flex-1 w-full flex flex-col items-center justify-center p-2 relative">
+                    {children}
+                </div>
+            </div>
+        );
+
+        const SoundWarmupSlide = ({ sounds }) => {
+            const [activeIdx, setActiveIdx] = useState(null);
+            return (
+                <SlideWrapper title="Sound Warmup" subtitle="Tap each vowel team — say the pure sound!">
+                    <div className="flex flex-wrap justify-center gap-8 md:gap-12">
+                        {sounds.map((sound, idx) => (
+                            <button key={idx} onClick={() => setActiveIdx(idx)}
+                                className={`w-36 h-36 md:w-52 md:h-52 rounded-full flex flex-col items-center justify-center text-4xl md:text-7xl font-black transition-all border-b-[12px] active:border-b-0 active:translate-y-2 duration-150 pointer-events-auto ${activeIdx === idx ? 'bg-indigo-600 border-indigo-800 text-white scale-110 shadow-inner' : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-400 shadow-lg'}`}>
+                                {sound}
+                            </button>
+                        ))}
+                    </div>
+                </SlideWrapper>
+            );
+        };
+
+        const MultisyllabicRoutineSlide = ({ items }) => {
+            const [wordIdx, setWordIdx] = useState(0);
+            const [step, setStep] = useState(0);
+            const currentItem = items[wordIdx];
+
+            const next = () => {
+                if (step < 3) setStep(step + 1);
+                else if (wordIdx < items.length - 1) { setWordIdx(wordIdx + 1); setStep(0); }
+                else { setWordIdx(0); setStep(0); }
+            };
+
+            const stepLabels = ["Look at the word","Spot the vowels","Split the chunks","Blend and read!"];
+
+            return (
+                <div className="flex flex-col items-center gap-10 w-full max-w-4xl">
+                    {/* Progress dots */}
+                    <div className="flex gap-6">
+                        {items.map((_, wi) => (
+                            <div key={wi} className="flex gap-2 items-center">
+                                {[0,1,2,3].map(s => (
+                                    <div key={s} className={`w-3 h-3 rounded-full transition-all ${wordIdx === wi && step >= s ? 'bg-indigo-600' : wordIdx > wi ? 'bg-emerald-400' : 'bg-slate-200'}`} />
+                                ))}
+                                {wi < items.length - 1 && <div className="w-4 h-1 bg-slate-200 rounded mx-1" />}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="w-full min-h-[240px] bg-gradient-to-br from-sky-50 to-blue-50 border-8 border-sky-100 rounded-[4rem] flex flex-col items-center justify-center p-12 text-center shadow-inner relative">
+                        <span className="absolute top-8 left-1/2 -translate-x-1/2 text-sky-500 font-black uppercase tracking-widest text-sm whitespace-nowrap">
+                            {stepLabels[step]}
+                        </span>
+
+                        {step === 0 && <h3 className="text-6xl md:text-8xl font-black text-slate-800 tracking-tight">{currentItem.word}</h3>}
+
+                        {step === 1 && (
+                            <div className="flex flex-col items-center gap-4">
+                                <h3 className="text-6xl md:text-8xl font-black text-slate-800">{currentItem.word}</h3>
+                                <div className="flex gap-4 flex-wrap justify-center">
+                                    {currentItem.v.map((v, i) => (
+                                        <span key={i} className="bg-yellow-400 text-slate-900 px-6 py-2 rounded-full font-black text-2xl animate-bounce">{v}</span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {step === 2 && (
+                            <div className="flex items-center gap-4 flex-wrap justify-center">
+                                {currentItem.c.map((chunk, i) => (
+                                    <React.Fragment key={i}>
+                                        <span className="text-5xl md:text-7xl font-black text-indigo-600 underline decoration-indigo-200 underline-offset-8">{chunk}</span>
+                                        {i < currentItem.c.length - 1 && <span className="text-4xl text-slate-300 font-light px-2">|</span>}
+                                    </React.Fragment>
+                                ))}
+                            </div>
+                        )}
+
+                        {step === 3 && (
+                            <h3 className="text-6xl md:text-8xl font-black text-emerald-600 scale-110">{currentItem.word}</h3>
+                        )}
+                    </div>
+
+                    <button onClick={next} className="px-16 py-6 bg-indigo-600 text-white rounded-full font-black text-3xl shadow-xl hover:bg-indigo-700 active:scale-95 transition-all uppercase tracking-widest">
+                        {step === 3 ? (wordIdx === items.length - 1 ? "Start Over" : "Next Word →") : "Next Step →"}
+                    </button>
+
+                    <p className="text-slate-400 font-bold text-sm uppercase tracking-wider">
+                        Word {wordIdx + 1} of {items.length}
+                    </p>
+                </div>
+            );
+        };
+
+        const SightWordRANSlide = () => {
+            const [trackingIdx, setTrackingIdx] = useState(-1);
+            const [elapsed, setElapsed] = useState(0);
+            const [timerActive, setTimerActive] = useState(false);
+            const [done, setDone] = useState(false);
+            const timerRef = useRef(null);
+            const activeItems = useMemo(() => [...SIGHT_WORDS].sort(() => Math.random() - 0.5).slice(0, 12), []);
+
+            useEffect(() => {
+                if (timerActive) {
+                    const start = Date.now() - (elapsed * 1000);
+                    timerRef.current = setInterval(() => setElapsed((Date.now() - start) / 1000), 100);
+                } else clearInterval(timerRef.current);
+                return () => clearInterval(timerRef.current);
+            }, [timerActive]);
+
+            const handleNext = () => {
+                if (trackingIdx === -1) {
+                    setElapsed(0); setTimerActive(true); setTrackingIdx(0); setDone(false);
+                } else if (trackingIdx < activeItems.length - 1) {
+                    setTrackingIdx(trackingIdx + 1);
+                } else {
+                    setTimerActive(false); setDone(true); setTrackingIdx(-1);
+                }
+            };
+
+            const reset = () => { setDone(false); setElapsed(0); setTrackingIdx(-1); };
+
+            return (
+                <div className="flex flex-col items-center gap-6 w-full relative px-4">
+                    <div className="flex items-center gap-4 bg-slate-900 text-white px-10 py-3 rounded-[2rem] font-mono text-3xl md:text-5xl shadow-2xl mb-2 border-4 border-slate-700">
+                        <TimerIcon size={40} /> <span>{elapsed.toFixed(1)}s</span>
+                    </div>
+                    {done && (
+                        <div className="bg-emerald-100 border-4 border-emerald-400 rounded-3xl px-10 py-4 text-center">
+                            <p className="text-emerald-800 font-black text-2xl">Finished in {elapsed.toFixed(1)} seconds! 🎉</p>
+                        </div>
+                    )}
+                    <div className="grid grid-cols-4 grid-rows-3 gap-3 md:gap-6 p-6 md:p-10 bg-slate-100 rounded-[3rem] border-2 w-full shadow-inner max-w-6xl">
+                        {activeItems.map((item, idx) => (
+                            <div key={idx} className={`aspect-video flex items-center justify-center rounded-[1.5rem] transition-all duration-200 border-4 ${trackingIdx === idx ? 'border-yellow-400 bg-yellow-100 scale-105 shadow-2xl z-10' : done && idx < trackingIdx ? 'border-emerald-200 bg-emerald-50' : 'border-white bg-white shadow-sm'}`}>
+                                <span className={`font-black text-slate-800 tracking-tight text-center px-2 ${trackingIdx === idx ? 'text-2xl md:text-3xl' : 'text-lg md:text-2xl'}`}>{item}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="flex gap-4">
+                        {done && <button onClick={reset} className="px-10 py-5 bg-slate-700 text-white rounded-full font-black text-2xl shadow-xl active:scale-95 transition-all uppercase">Try Again</button>}
+                        {!done && <button onClick={handleNext} className="px-16 py-6 bg-yellow-400 text-yellow-900 rounded-full font-black text-3xl shadow-2xl active:scale-95 transition-all uppercase hover:bg-yellow-500">
+                            {trackingIdx === -1 ? 'Start Timer' : 'Next Word'}
+                        </button>}
+                    </div>
+                </div>
+            );
+        };
+
+        const FluencyPassageSlide = ({ passage }) => {
+            const [wordIdx, setWordIdx] = useState(-1);
+            const words = passage.split(' ');
+            return (
+                <div className="flex flex-col items-center w-full">
+                    <div className="bg-indigo-50 p-8 md:p-12 rounded-[3rem] border-4 border-indigo-100 max-w-5xl shadow-inner text-center passage-box w-full">
+                        <div className="flex flex-wrap justify-center gap-x-3 gap-y-5 leading-relaxed">
+                            {words.map((w, i) => (
+                                <span key={i} className={`text-3xl md:text-5xl font-medium transition-all duration-150 px-2 py-1 rounded-xl cursor-pointer ${wordIdx === i ? 'bg-yellow-400 text-slate-900 scale-110 shadow-lg z-10' : wordIdx > i ? 'text-slate-400' : 'text-slate-700 hover:bg-slate-100'}`}
+                                    onClick={() => setWordIdx(i)}>
+                                    {w}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                    <p className="text-slate-400 font-bold text-sm mt-4 uppercase tracking-widest">{wordIdx === -1 ? 'Tap a word or use the button below' : `Word ${wordIdx + 1} of ${words.length}`}</p>
+                    <div className="mt-8 flex gap-6">
+                        <button onClick={() => setWordIdx(-1)} className="px-8 py-4 bg-slate-200 text-slate-700 rounded-full font-black text-xl shadow active:scale-95 transition-all">Reset</button>
+                        <button onClick={() => setWordIdx(prev => (prev < words.length - 1 ? prev + 1 : -1))} className="px-14 py-6 bg-indigo-600 text-white rounded-full font-black text-3xl shadow-2xl hover:bg-indigo-700 active:scale-95 transition-all">
+                            {wordIdx === -1 ? 'START' : wordIdx === words.length - 1 ? 'DONE ✓' : 'NEXT WORD'}
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const MCAPracticeSlide = ({ mca }) => {
+            const [selected, setSelected] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+            return (
+                <div className="flex flex-col items-center w-full max-w-4xl">
+                    <div className="w-full p-10 bg-gradient-to-br from-amber-50 to-yellow-50 border-8 border-amber-100 rounded-[4rem] shadow-inner mb-10 relative">
+                        <h3 className="absolute -top-6 left-10 bg-amber-500 text-white px-8 py-2 rounded-full font-black uppercase text-sm tracking-widest shadow-md">Reading Check</h3>
+                        <p className="text-2xl md:text-4xl font-bold text-slate-800 leading-snug">{mca.question}</p>
+                    </div>
+                    <div className="flex flex-col gap-4 w-full">
+                        {mca.options.map((opt, i) => (
+                            <button key={i} onClick={() => { if (!showFeedback) { setSelected(i); setShowFeedback(true); } }}
+                                className={`p-6 rounded-3xl border-4 text-xl md:text-2xl font-bold transition-all text-left flex items-center gap-4
+                                    ${showFeedback && i === mca.correctIndex ? 'bg-green-100 border-green-500 text-green-800 scale-[1.02]'
+                                    : showFeedback && i === selected && i !== mca.correctIndex ? 'bg-red-100 border-red-400 text-red-700'
+                                    : showFeedback ? 'bg-white border-slate-200 text-slate-400 opacity-60'
+                                    : 'bg-white border-slate-200 hover:border-amber-400 hover:bg-amber-50 cursor-pointer'}`}>
+                                <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 font-black text-lg
+                                    ${showFeedback && i === mca.correctIndex ? 'bg-green-500 text-white'
+                                    : showFeedback && i === selected ? 'bg-red-400 text-white'
+                                    : 'bg-slate-100 text-slate-600'}`}>
+                                    {String.fromCharCode(65 + i)}
+                                </span>
+                                {opt}
+                                {showFeedback && i === mca.correctIndex && <span className="ml-auto text-2xl">✓</span>}
+                                {showFeedback && i === selected && i !== mca.correctIndex && <span className="ml-auto text-2xl">✗</span>}
+                            </button>
+                        ))}
+                    </div>
+                    {showFeedback && (
+                        <div className={`mt-8 w-full p-6 rounded-3xl text-center font-black text-2xl ${selected === mca.correctIndex ? 'bg-green-100 text-green-800' : 'bg-blue-50 text-blue-800'}`}>
+                            {selected === mca.correctIndex ? "🌟 Correct! Great thinking!" : `Good try! The answer is "${mca.options[mca.correctIndex]}"`}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // ── APP ───────────────────────────────────────────────────────────────────
+
+        const App = () => {
+            const [selectedWeek, setSelectedWeek] = useState(null);
+            const [selectedDay, setSelectedDay] = useState(null);
+            const [slideIndex, setSlideIndex] = useState(0);
+
+            const dayContent = (selectedWeek && selectedDay) ? CURRICULUM_DATA[selectedWeek][selectedDay] : null;
+
+            const slides = dayContent ? [
+                // 0: Intro
+                <div key="intro" className="flex flex-col items-center justify-center min-h-[400px] bg-indigo-700 text-white p-12 text-center rounded-[3rem] shadow-2xl max-w-6xl mx-auto w-full mb-4 border-8 border-indigo-600">
+                    <span className="bg-indigo-600 px-10 py-4 rounded-full font-black mb-8 border-2 border-indigo-400 text-lg uppercase tracking-widest">Week {selectedWeek} • Day {selectedDay}</span>
+                    <h1 className="text-4xl md:text-7xl font-black mb-4 leading-tight uppercase tracking-widest">Multisyllabic<br/>Word Mastery</h1>
+                    <p className="text-xl md:text-2xl mb-10 opacity-80 font-bold uppercase tracking-widest">Focus: {WEEK_FOCUS[selectedWeek]}</p>
+                    <button onClick={() => setSlideIndex(1)} className="px-14 py-7 bg-white text-indigo-700 rounded-full text-3xl font-black shadow-2xl hover:scale-105 active:scale-95 transition-all uppercase tracking-widest">Begin →</button>
+                </div>,
+
+                // 1: Sound Warmup
+                <SoundWarmupSlide key="warmup" sounds={dayContent.sounds} />,
+
+                // 2: Word Reading Routine
+                <SlideWrapper key="routine" title="Word Reading Routine" subtitle="Vowels → Chunks → Blend!">
+                    <MultisyllabicRoutineSlide items={dayContent.multisyllabicRoutine} />
+                </SlideWrapper>,
+
+                // 3: Sight Word RAN
+                <SlideWrapper key="ran" title="Rapid Retrieval" subtitle="Read each sight word as fast as you can!">
+                    <SightWordRANSlide />
+                </SlideWrapper>,
+
+                // 4: Fluency Passage
+                <SlideWrapper key="fluency" title="Text Fluency" subtitle="Read with accuracy, expression, and phrasing.">
+                    <FluencyPassageSlide passage={dayContent.passage} />
+                </SlideWrapper>,
+
+                // 5: Comprehension Check
+                <SlideWrapper key="mca" title="Comprehension" subtitle="Think about what you read.">
+                    <MCAPracticeSlide mca={dayContent.mca} />
+                </SlideWrapper>,
+
+                // 6: Celebration
+                <div key="done" className="flex flex-col items-center justify-center min-h-[400px] bg-emerald-600 text-white p-8 text-center rounded-3xl shadow-2xl max-w-6xl mx-auto border-8 border-emerald-500 w-full mb-4">
+                    <div className="text-[100px] mb-6 animate-bounce">🏆</div>
+                    <h1 className="text-5xl md:text-8xl font-black mb-4 uppercase tracking-tight">Magnificent!</h1>
+                    <p className="text-xl md:text-3xl mb-12 opacity-90 font-bold tracking-widest uppercase">Week {selectedWeek}, Day {selectedDay} Complete!</p>
+                    <div className="flex flex-wrap justify-center gap-6">
+                        <button onClick={() => setSlideIndex(0)} className="px-10 py-5 bg-emerald-700 text-white border-4 border-emerald-500 rounded-full text-2xl font-black shadow-xl active:scale-95 transition-all uppercase">↺ Restart</button>
+                        <button onClick={() => { setSelectedDay(null); setSlideIndex(0); }} className="px-10 py-5 bg-white text-emerald-700 rounded-full text-2xl font-black shadow-xl flex items-center gap-3 active:scale-95 uppercase"><Home size={28} /> Menu</button>
+                    </div>
+                </div>
+            ] : [];
+
+            const next = () => setSlideIndex(prev => Math.min(slides.length - 1, prev + 1));
+            const prev = () => setSlideIndex(prev => Math.max(0, prev - 1));
+
+            // ── Week selector ──────────────────────────────────────────────────────
+            if (!selectedWeek) {
+                return (
+                    <div className="min-h-screen w-full p-6 md:p-12 flex flex-col items-center justify-start bg-slate-50 overflow-y-auto text-center">
+                        <h1 className="text-4xl md:text-6xl font-black text-slate-900 mb-1 uppercase tracking-tight italic">Advanced Phonics</h1>
+                        <p className="text-lg md:text-2xl text-slate-500 mb-12 font-bold uppercase tracking-wide">8-Week Mastery Review</p>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 w-full max-w-5xl pb-20">
+                            {[1,2,3,4,5,6,7,8].map(week => (
+                                <button key={week} onClick={() => setSelectedWeek(week)}
+                                    className="h-40 md:h-52 bg-white rounded-[2.5rem] shadow-xl border-4 border-transparent hover:border-indigo-500 transition-all flex flex-col items-center justify-center group overflow-hidden relative pointer-events-auto">
+                                    <span className="text-7xl md:text-9xl font-black text-slate-100 absolute -bottom-4 group-hover:scale-110 transition-transform">{week}</span>
+                                    <h3 className="text-2xl font-black text-slate-800 relative z-10 uppercase tracking-tighter">Week {week}</h3>
+                                    <span className="text-indigo-500 font-bold text-sm relative z-10 mt-1 bg-indigo-50 px-3 py-1 rounded-full">{WEEK_FOCUS[week]}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            // ── Day selector ───────────────────────────────────────────────────────
+            if (!selectedDay) {
+                return (
+                    <div className="min-h-screen w-full p-6 flex flex-col items-center justify-center bg-slate-100 overflow-y-auto text-center">
+                        <button onClick={() => setSelectedWeek(null)} className="mb-8 text-slate-400 hover:text-indigo-600 font-black flex items-center gap-2 uppercase tracking-widest text-sm transition-colors pointer-events-auto">
+                            <ChevronLeft size={24} /> Back to Weeks
+                        </button>
+                        <h1 className="text-4xl md:text-6xl font-black text-slate-900 mb-2 uppercase tracking-tight">Week {selectedWeek}</h1>
+                        <p className="text-xl text-indigo-500 font-bold mb-10 uppercase tracking-widest">{WEEK_FOCUS[selectedWeek]}</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4 md:gap-6 w-full max-w-5xl pb-20">
+                            {[1,2,3,4,5].map(day => (
+                                <button key={day} onClick={() => setSelectedDay(day)}
+                                    className="h-36 md:h-44 bg-white rounded-[2rem] shadow-xl border-4 border-transparent hover:border-indigo-500 transition-all flex flex-col items-center justify-center overflow-hidden relative group pointer-events-auto">
+                                    <h3 className="text-3xl font-black text-slate-800 group-hover:scale-110 transition-transform uppercase">Day {day}</h3>
+                                    <p className="text-indigo-50 font-bold text-xs uppercase tracking-widest bg-indigo-500 px-4 py-1 rounded-full mt-2">Practice</p>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            // ── Lesson view ────────────────────────────────────────────────────────
+            return (
+                <div className="min-h-screen w-full flex flex-col max-w-[1600px] mx-auto p-2 md:p-4 overflow-y-auto pb-40 relative">
+                    {/* Progress bar */}
+                    <div className="w-full max-w-6xl mx-auto h-3 md:h-4 bg-slate-200 rounded-full mb-4 md:mb-6 overflow-hidden shadow-inner border border-white shrink-0">
+                        <div className="h-full bg-indigo-500 transition-all duration-700 shadow-lg rounded-full" style={{ width: `${(slideIndex / (slides.length - 1)) * 100}%` }} />
+                    </div>
+
+                    <div className="flex-1 flex flex-col items-center justify-start relative">
+                        {slides[slideIndex]}
+                    </div>
+
+                    {/* Nav bar */}
+                    <div className="fixed bottom-4 left-4 right-4 max-w-6xl mx-auto flex items-center justify-between px-4 md:px-6 py-4 bg-white/95 backdrop-blur rounded-full border border-slate-200 shadow-2xl z-50">
+                        <button onClick={prev} disabled={slideIndex === 0}
+                            className={`flex items-center gap-2 text-slate-600 font-black text-lg md:text-xl transition-all pointer-events-auto ${slideIndex === 0 ? 'opacity-0 invisible' : 'hover:text-indigo-600'}`}>
+                            <ChevronLeft size={24} /> BACK
+                        </button>
+                        <button onClick={() => { setSelectedDay(null); setSlideIndex(0); }}
+                            className="bg-slate-100 border-2 border-slate-200 text-slate-500 px-6 md:px-8 py-2 md:py-3 rounded-full font-black text-sm md:text-lg flex items-center gap-2 hover:bg-slate-50 hover:text-indigo-600 transition-all shadow-sm uppercase pointer-events-auto">
+                            <Home size={20} /> Menu
+                        </button>
+                        <button onClick={next} disabled={slideIndex === slides.length - 1}
+                            className={`flex items-center gap-2 text-slate-600 font-black text-lg md:text-xl transition-all pointer-events-auto ${slideIndex === slides.length - 1 ? 'opacity-0 invisible' : 'hover:text-indigo-600'}`}>
+                            NEXT <ChevronRight size={24} />
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
